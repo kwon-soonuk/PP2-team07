@@ -23,6 +23,33 @@ STATUS_COLOR = {
 }
 
 
+# [AI 사용]
+# AI: Claude opus 5.5
+# 목적: 마무리 할 일 — calc_stats 함수(통계 줄), refresh의 통계 줄·테두리 되돌리기,
+#       학번 검색(Entry·찾기 Button·결과 Label, search 메서드), 칸 강조, main 테스트 print
+# 프롬프트: 팀장 할 일 문서("7팀 사물함 관리 프로그램 — 조하늘 마무리 할 일 (최종 발표 전)")와
+#   models.py, locker_map.py 파일을 첨부하고 입력한 문장 원문:
+#   "통계 내는 기능, 학번으로 사물함 찾기기능"
+# 사용자: 조하늘 / 날짜: 2026-11-29
+def calc_stats(manager):
+    """상태별 개수, 대기 인원, 사용률을 딕셔너리로 돌려준다 (print 없음)."""
+    lockers = manager.get_all()
+
+    stats = {EMPTY: 0, PENDING: 0, IN_USE: 0}     # 상태별 개수를 0부터 센다
+    for locker in lockers:
+        if locker.status in stats:
+            stats[locker.status] += 1
+
+    stats["대기"] = len(manager.get_waiting())
+
+    total = len(lockers)
+    if total == 0:                                # 0으로 나누기 방지
+        stats["사용률"] = 0
+    else:
+        stats["사용률"] = round(stats[IN_USE] / total * 100)
+    return stats
+
+
 class LockerMap:
     def __init__(self, parent, manager):
         self.manager = manager            # refresh()에서 다시 쓰려고 저장
@@ -39,10 +66,19 @@ class LockerMap:
             label.grid(row=row, column=col, padx=3, pady=3)
             self.labels[locker.number] = label
 
-        # 칸들 바로 아래 줄에 "빈자리 N / 전체 M칸"
+        # 칸들 바로 아래 줄에 통계 줄
         last_row = (len(lockers) + COLS - 1) // COLS   # 칸이 차지한 줄 수 (올림)
         self.summary = tk.Label(self.frame)
         self.summary.grid(row=last_row, column=0, columnspan=COLS, pady=(8, 0))
+
+        # [AI 사용] 위 2026-11-29 기록과 같음 — 학번 검색 줄
+        # 그 아래 줄: 학번 입력칸 + 찾기 버튼, 그 아래에 결과
+        self.entry = tk.Entry(self.frame, width=12)
+        self.entry.grid(row=last_row + 1, column=0, pady=(8, 0))
+        tk.Button(self.frame, text="찾기", command=self.search).grid(
+            row=last_row + 1, column=1, pady=(8, 0))
+        self.result = tk.Label(self.frame, text="")
+        self.result.grid(row=last_row + 2, column=0, columnspan=COLS)
 
         self.refresh()                    # 처음 화면도 refresh로 채운다
 
@@ -52,10 +88,32 @@ class LockerMap:
         for locker in lockers:
             label = self.labels[locker.number]
             color = STATUS_COLOR.get(locker.status, "lightgray")  # 모르는 상태면 회색
-            label.config(text=f"{locker.number}\n{locker.status}", bg=color)
+            # [AI 사용] 위 2026-11-29 기록과 같음 — 테두리를 원래대로 되돌림 (강조가 남지 않게)
+            label.config(text=f"{locker.number}\n{locker.status}", bg=color,
+                         relief="ridge", borderwidth=2)
 
-        empty = self.manager.count_empty()
-        self.summary.config(text=f"빈자리 {empty} / 전체 {len(lockers)}칸")
+        # [AI 사용] 위 2026-11-29 기록과 같음 — 통계 줄
+        s = calc_stats(self.manager)
+        self.summary.config(
+            text=f"빈자리 {s[EMPTY]} · 신청중 {s[PENDING]} · 사용중 {s[IN_USE]}"
+                 f" · 대기 {s['대기']}명 · 사용률 {s['사용률']}%")
+
+    # [AI 사용] 위 2026-11-29 기록과 같음 — 학번 검색 + 찾은 칸 강조
+    def search(self):
+        self.refresh()                           # 지난번 강조부터 지운다
+        student_id = self.entry.get().strip()    # 앞뒤 공백 제거
+        if student_id == "":
+            self.result.config(text="학번을 입력하세요")
+            return
+
+        status, place = self.manager.get_student_status(student_id)
+        if status is None:                       # (None, None)
+            self.result.config(text="없음")
+        elif status == "대기":                   # ("대기", 1) → place는 순번
+            self.result.config(text=f"{student_id} → 대기 {place}번째")
+        else:                                    # (사용중/신청중, "A-02") → place는 칸 번호
+            self.result.config(text=f"{student_id} → {place} {status}")
+            self.labels[place].config(relief="solid", bd=3)   # 찾은 칸 굵은 테두리
 
 
 if __name__ == "__main__":   # 이 파일만 실행할 때만 동작
@@ -63,6 +121,7 @@ if __name__ == "__main__":   # 이 파일만 실행할 때만 동작
     root = tk.Tk()
     m = LockerManager(["A-01", "A-02", "A-03", "A-04", "A-05", "A-06"])
     m.apply("A-02", "student1")
+    print(calc_stats(m))     # [AI 사용] 위 2026-11-29 기록과 같음 — 숫자 먼저 확인
     lock_map = LockerMap(root, m)
 
     def approve_test():
