@@ -22,6 +22,14 @@ STATUS_COLOR = {
     IN_USE: "salmon",
 }
 
+# [AI 사용] Claude (Claude Opus 5.5) — GUI 개선: 색 범례 줄, 칸 글꼴, '학번 검색' 안내 글자와 한 줄 배치, Enter 키로 찾기
+#   (calc_stats·refresh·search 의 계산과 검색 규칙은 그대로)
+#   프롬프트: "아직 준서가 답변이 없는데 일단 마저하자
+#             내가 보기엔 프로그램 디자인도 어느정도 손볼 필요가 있어 팀원들도 이해하기 쉽도록 gui를 개선하고 설명도 해줘"
+#   사용자: 권순욱 / 날짜: 2026-11-29
+FONT = ("맑은 고딕", 10)
+CELL_FONT = ("맑은 고딕", 11, "bold")
+
 
 # [AI 사용]
 # AI: Claude opus 5.5
@@ -56,28 +64,38 @@ class LockerMap:
         self.frame = tk.Frame(parent)     # 배치도 전체를 담는 틀
         self.frame.pack(padx=10, pady=10)
 
+        # [AI 사용] 위 2026-11-29 GUI 개선 기록과 같음 — 맨 위 색 범례 한 줄 (칸 색이 무슨 뜻인지)
+        legend = tk.Frame(self.frame)
+        legend.grid(row=0, column=0, columnspan=COLS, pady=(0, 6))
+        for status in (EMPTY, PENDING, IN_USE):
+            tk.Label(legend, text=status, bg=STATUS_COLOR[status],
+                     width=7, font=FONT).pack(side="left", padx=3)
+
         self.labels = {}                  # {"A-01": Label, ...}
         lockers = manager.get_all()
         for i, locker in enumerate(lockers):   # i = 0, 1, 2, ...
-            row = i // COLS                    # 0,1,2 → 0줄 / 3,4,5 → 1줄
+            row = i // COLS + 1                # 0줄은 범례 → 칸은 1줄부터 (0,1,2 → 1줄 / 3,4,5 → 2줄)
             col = i % COLS                     # 0,1,2,0,1,2 ...
-            label = tk.Label(self.frame, width=10, height=3,
+            label = tk.Label(self.frame, width=10, height=3, font=CELL_FONT,
                              relief="ridge", borderwidth=2)
             label.grid(row=row, column=col, padx=3, pady=3)
             self.labels[locker.number] = label
 
         # 칸들 바로 아래 줄에 통계 줄
-        last_row = (len(lockers) + COLS - 1) // COLS   # 칸이 차지한 줄 수 (올림)
-        self.summary = tk.Label(self.frame)
+        last_row = (len(lockers) + COLS - 1) // COLS + 1   # 범례 1줄 + 칸이 차지한 줄 수 (올림)
+        self.summary = tk.Label(self.frame, font=FONT)
         self.summary.grid(row=last_row, column=0, columnspan=COLS, pady=(8, 0))
 
-        # [AI 사용] 위 2026-11-29 기록과 같음 — 학번 검색 줄
-        # 그 아래 줄: 학번 입력칸 + 찾기 버튼, 그 아래에 결과
-        self.entry = tk.Entry(self.frame, width=12)
-        self.entry.grid(row=last_row + 1, column=0, pady=(8, 0))
-        tk.Button(self.frame, text="찾기", command=self.search).grid(
-            row=last_row + 1, column=1, pady=(8, 0))
-        self.result = tk.Label(self.frame, text="")
+        # [AI 사용] 조하늘 2026-11-29 기록(학번 검색 줄) + Claude 2026-11-29 GUI 개선(한 줄 배치·안내 글자·Enter)
+        # 그 아래 줄: [학번 검색] [입력칸] [찾기], 그 아래에 결과
+        search_row = tk.Frame(self.frame)
+        search_row.grid(row=last_row + 1, column=0, columnspan=COLS, pady=(8, 0))
+        tk.Label(search_row, text="학번 검색", font=FONT).pack(side="left")
+        self.entry = tk.Entry(search_row, width=12, font=FONT)
+        self.entry.pack(side="left", padx=5)
+        self.entry.bind("<Return>", lambda event: self.search())   # Enter 키로도 찾기
+        tk.Button(search_row, text="찾기", font=FONT, command=self.search).pack(side="left")
+        self.result = tk.Label(self.frame, text="", font=FONT)
         self.result.grid(row=last_row + 2, column=0, columnspan=COLS)
 
         self.refresh()                    # 처음 화면도 refresh로 채운다

@@ -5,12 +5,16 @@
 #                    2차 — 저장 연결 코드 작성 (Claude 작성: storage import, on_change 함수,
 #                          login 안 on_change 두 곳, load_manager 줄, result_label 처음 글자)
 #                    정리 — 완성 후 힌트·연습용 주석 삭제
+#                    GUI 개선 — 제목, 배치도·로그인 칸 나누기, 계정 안내, 성공/실패 글자색, Enter 키 (Claude 작성)
 #  - 사용 프롬프트 :
 #      (2026-11-22) "먼저 팀원들이 해야할 2차 할일을 적어주고
 #                    그다음 내가 해야할 1,2차 할일을 하기 위해 뭘 해야하는지 적어줘
 #                    풀 코드 해답은 따로 요청하지 않는 이상 알려주지말고"
 #      (2026-11-23) "개인 프로젝트때 한것처럼 순욱(나) 1차 해야할것 시작해야해"
+#      (2026-11-29) "아직 준서가 답변이 없는데 일단 마저하자
+#                    내가 보기엔 프로그램 디자인도 어느정도 손볼 필요가 있어 팀원들도 이해하기 쉽도록 gui를 개선하고 설명도 해줘"
 #  - 사용한 사람   : 권순욱
+#  - 날짜          : 2026-11-29 (GUI 개선)
 # ==========================================================================
 # main.py — 프로그램 시작점 (담당: 권순욱)
 #   창·manager·배치도를 하나씩 만들고, 로그인한 역할에 따라 학생 창 / 관리자 창을 연다.
@@ -25,6 +29,10 @@ from locker_map import LockerMap
 
 
 LOCKER_NUMBERS = ["A-01", "A-02", "A-03", "A-04", "A-05", "A-06"]
+TITLE_FONT = ("맑은 고딕", 14, "bold")
+FONT = ("맑은 고딕", 10)
+OK_COLOR = "blue"       # 성공 메시지 글자색
+ERROR_COLOR = "red"     # 실패 메시지 글자색
 
 
 # [AI 사용] Claude (Claude Opus 5.5) 작성 — 2차: 화면에서 신청·승인·반납이 성공하면 배치도 갱신 + CSV 저장
@@ -33,7 +41,7 @@ def on_change():
     lock_map.refresh()
     ok, message = save_manager(manager)
     if not ok:
-        result_label.config(text=message)  # 예: 엑셀이 lockers.csv 를 열고 있을 때
+        result_label.config(text=message, fg=ERROR_COLOR)  # 예: 엑셀이 lockers.csv 를 열고 있을 때
 
 
 def login():
@@ -41,12 +49,12 @@ def login():
     role = get_role(account)
     if role == "학생":
         open_student_window(root, manager, account, on_change)
-        result_label.config(text=f"{account} 로그인 (학생)")
+        result_label.config(text=f"{account} 로그인 (학생)", fg=OK_COLOR)
     elif role == "관리자":
         open_admin_window(root, manager, on_change)
-        result_label.config(text=f"{account} 로그인 (관리자)")
+        result_label.config(text=f"{account} 로그인 (관리자)", fg=OK_COLOR)
     else:
-        result_label.config(text="없는 계정입니다")
+        result_label.config(text="없는 계정입니다", fg=ERROR_COLOR)
         entry.delete(0, tk.END)  # 입력칸 비우기
 
 
@@ -54,15 +62,29 @@ if __name__ == "__main__":
     root = tk.Tk()
     root.title("7팀 사물함 관리")
     manager, load_message = load_manager(LOCKER_NUMBERS)  # CSV 가 있으면 불러오고, 없으면 새로 만든다
-    lock_map = LockerMap(root, manager)
 
-    account_label = tk.Label(root, text="계정")
-    account_label.pack()
-    entry = tk.Entry(root)
-    entry.pack()
-    login_button = tk.Button(root, text="로그인", command=login)
-    login_button.pack()
-    result_label = tk.Label(root, text=load_message)  # 불러오기 결과를 처음에 보여 준다
-    result_label.pack()
+    # [AI 사용] Claude 2026-11-29 GUI 개선 — 이 아래 화면 배치 (프롬프트는 맨 위 주석)
+    tk.Label(root, text="7팀 사물함 관리 프로그램", font=TITLE_FONT).pack(pady=(12, 0))
+
+    # 사물함 배치도 칸: LockerMap 이 이 LabelFrame 안에 그려진다
+    map_box = tk.LabelFrame(root, text="사물함 배치도", font=FONT)
+    map_box.pack(padx=12, pady=8)
+    lock_map = LockerMap(map_box, manager)
+
+    # 로그인 칸: [계정] [입력칸] [로그인] / 계정 안내 / 결과
+    login_box = tk.LabelFrame(root, text="로그인", font=FONT)
+    login_box.pack(fill="x", padx=12, pady=(0, 12))
+    account_label = tk.Label(login_box, text="계정", font=FONT)
+    account_label.grid(row=0, column=0, padx=(10, 5), pady=8)
+    entry = tk.Entry(login_box, width=16, font=FONT)
+    entry.grid(row=0, column=1, pady=8)
+    entry.bind("<Return>", lambda event: login())   # Enter 키로도 로그인
+    entry.focus()                                    # 켜자마자 바로 입력할 수 있게
+    login_button = tk.Button(login_box, text="로그인", font=FONT, command=login)
+    login_button.grid(row=0, column=2, padx=(5, 10), pady=8)
+    tk.Label(login_box, text="학생: student1 ~ student8    관리자: admin1",
+             font=FONT, fg="gray").grid(row=1, column=0, columnspan=3)
+    result_label = tk.Label(login_box, text=load_message, font=FONT)  # 불러오기 결과를 처음에 보여 준다
+    result_label.grid(row=2, column=0, columnspan=3, pady=(2, 8))
 
     root.mainloop()
