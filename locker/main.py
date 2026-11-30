@@ -6,6 +6,7 @@
 #                          login 안 on_change 두 곳, load_manager 줄, result_label 처음 글자)
 #                    정리 — 완성 후 힌트·연습용 주석 삭제
 #                    GUI 개선 — 제목, 배치도·로그인 칸 나누기, 계정 안내, 성공/실패 글자색, Enter 키 (Claude 작성)
+#                    3차 OTP — OtpManager 를 하나 만들어 학생 창에 넘기기 (Claude 작성)
 #  - 사용 프롬프트 :
 #      (2026-11-22) "먼저 팀원들이 해야할 2차 할일을 적어주고
 #                    그다음 내가 해야할 1,2차 할일을 하기 위해 뭘 해야하는지 적어줘
@@ -13,8 +14,9 @@
 #      (2026-11-23) "개인 프로젝트때 한것처럼 순욱(나) 1차 해야할것 시작해야해"
 #      (2026-11-29) "아직 준서가 답변이 없는데 일단 마저하자
 #                    내가 보기엔 프로그램 디자인도 어느정도 손볼 필요가 있어 팀원들도 이해하기 쉽도록 gui를 개선하고 설명도 해줘"
+#      (2026-11-30) "뭐랄까 프로그램이 너무 없어보여 기존에 계획한대로 otp기능 일단 넣자"
 #  - 사용한 사람   : 권순욱
-#  - 날짜          : 2026-11-29 (GUI 개선)
+#  - 날짜          : 2026-11-29 (GUI 개선) / 2026-11-30 (3차 OTP)
 # ==========================================================================
 # main.py — 프로그램 시작점 (담당: 권순욱)
 #   창·manager·배치도를 하나씩 만들고, 로그인한 역할에 따라 학생 창 / 관리자 창을 연다.
@@ -26,6 +28,7 @@ from auth import get_role
 from student_view import open_student_window
 from admin_view import open_admin_window
 from locker_map import LockerMap
+from otp import OtpManager   # [AI 사용] 3차 OTP
 
 
 LOCKER_NUMBERS = ["A-01", "A-02", "A-03", "A-04", "A-05", "A-06"]
@@ -48,7 +51,7 @@ def login():
     account = entry.get().strip()  
     role = get_role(account)
     if role == "학생":
-        open_student_window(root, manager, account, on_change)
+        open_student_window(root, manager, account, on_change, otp)   # [AI 사용] 3차 OTP — otp 도 넘김
         result_label.config(text=f"{account} 로그인 (학생)", fg=OK_COLOR)
     elif role == "관리자":
         open_admin_window(root, manager, on_change)
@@ -62,6 +65,7 @@ if __name__ == "__main__":
     root = tk.Tk()
     root.title("7팀 사물함 관리")
     manager, load_message = load_manager(LOCKER_NUMBERS)  # CSV 가 있으면 불러오고, 없으면 새로 만든다
+    otp = OtpManager(manager)   # [AI 사용] 3차 OTP — 학생 창들이 같이 쓰는 OTP 관리자 하나
 
     # [AI 사용] Claude 2026-11-29 GUI 개선 — 이 아래 화면 배치 (프롬프트는 맨 위 주석)
     tk.Label(root, text="7팀 사물함 관리 프로그램", font=TITLE_FONT).pack(pady=(12, 0))
