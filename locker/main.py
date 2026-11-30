@@ -49,7 +49,9 @@ def on_change():
 
 def login():
     account = entry.get().strip()  
-    role = get_role(account)
+    password = pw_entry.get()
+    role = get_role(account, password)
+    pw_entry.delete(0, tk.END)              # 성공·실패 모두 비밀번호 칸은 비운다
     if role == "학생":
         open_student_window(root, manager, account, on_change, otp)   # [AI 사용] 3차 OTP — otp 도 넘김
         result_label.config(text=f"{account} 로그인 (학생)", fg=OK_COLOR)
@@ -57,8 +59,8 @@ def login():
         open_admin_window(root, manager, on_change)
         result_label.config(text=f"{account} 로그인 (관리자)", fg=OK_COLOR)
     else:
-        result_label.config(text="없는 계정입니다", fg=ERROR_COLOR)
-        entry.delete(0, tk.END)  # 입력칸 비우기
+        result_label.config(text="아이디 또는 비밀번호가 틀렸습니다", fg=ERROR_COLOR)
+        pw_entry.focus()                    # 아이디는 두고 비밀번호만 다시
 
 
 if __name__ == "__main__":
@@ -79,16 +81,20 @@ if __name__ == "__main__":
     login_box = tk.LabelFrame(root, text="로그인", font=FONT)
     login_box.pack(fill="x", padx=12, pady=(0, 12))
     account_label = tk.Label(login_box, text="계정", font=FONT)
-    account_label.grid(row=0, column=0, padx=(10, 5), pady=8)
+    account_label.grid(row=0, column=0, padx=(10, 5), pady=(8, 2), sticky="e")
     entry = tk.Entry(login_box, width=16, font=FONT)
-    entry.grid(row=0, column=1, pady=8)
-    entry.bind("<Return>", lambda event: login())   # Enter 키로도 로그인
-    entry.focus()                                    # 켜자마자 바로 입력할 수 있게
+    entry.grid(row=0, column=1, pady=(8, 2))
+    entry.bind("<Return>", lambda event: pw_entry.focus())   # 아이디에서 Enter → 비밀번호 칸
+    entry.focus()                            
+    tk.Label(login_box, text="비밀번호", font=FONT).grid(row=1, column=0, padx=(10, 5), pady=(2, 8), sticky="e")
+    pw_entry = tk.Entry(login_box, width=16, font=FONT, show="*")   # 입력한 글자를 *로 가림
+    pw_entry.grid(row=1, column=1, pady=(2, 8))
+    pw_entry.bind("<Return>", lambda event: login())          # 비밀번호에서 Enter → 로그인
     login_button = tk.Button(login_box, text="로그인", font=FONT, command=login)
-    login_button.grid(row=0, column=2, padx=(5, 10), pady=8)
+    login_button.grid(row=0, column=2, rowspan=2, padx=(5, 10), pady=8, sticky="ns")
     tk.Label(login_box, text="학생: student1 ~ student8    관리자: admin1",
-             font=FONT, fg="gray").grid(row=1, column=0, columnspan=3)
+             font=FONT, fg="gray").grid(row=2, column=0, columnspan=3)
     result_label = tk.Label(login_box, text=load_message, font=FONT)  # 불러오기 결과를 처음에 보여 준다
-    result_label.grid(row=2, column=0, columnspan=3, pady=(2, 8))
+    result_label.grid(row=3, column=0, columnspan=3, pady=(2, 8))
 
     root.mainloop()

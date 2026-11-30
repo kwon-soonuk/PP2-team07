@@ -21,24 +21,20 @@
 #   get_role(account) → "학생" / "관리자" / None. 화면 출력은 main.py 몫
 
 ACCOUNTS = {
-    "student1": "학생",
-    "student2": "학생",
-    "student3": "학생",
-    "student4": "학생",
-    "student5": "학생",
-    "student6": "학생",
-    "student7": "학생",
-    "student8": "학생",
-    "admin1": "관리자"
+    "student1": ("학생", "1234"),
+    "student2": ("학생", "5678"),
+    "student3": ("학생", "9012"),
+    "student4": ("학생", "3456"),
+    "student5": ("학생", "7890"),
+    "student6": ("학생", "1234"),
+    "student7": ("학생", "5678"),
+    "student8": ("학생", "9012"),
+    "admin1": ("관리자", "admin1234"),
 }
 
-def get_role(account):
+def get_role(account, password):
     if account in ACCOUNTS:
-        return ACCOUNTS[account]
-    else:
-        return None
-
-if __name__ == "__main__":
-    print(get_role("student1"))  # "학생"
-    print(get_role("admin1"))    # "관리자"
-    print(get_role("abc"))       # None
+        role, saved = ACCOUNTS[account]      # ("학생", "1234")를 둘로 나눔
+        if password == saved:
+            return role
+    return None                              # 없는 계정이거나 비밀번호가 틀림
