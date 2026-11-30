@@ -30,6 +30,10 @@ STATUS_COLOR = {
 FONT = ("맑은 고딕", 10)
 CELL_FONT = ("맑은 고딕", 11, "bold")
 
+# [AI 사용] Claude (Claude Opus 5.5) — 3차 OTP: 문이 열린 칸에 "문 열림" 한 줄 더 표시 (refresh 안 한 줄)
+#   프롬프트: "뭐랄까 프로그램이 너무 없어보여 기존에 계획한대로 otp기능 일단 넣자"
+#   사용자: 권순욱 / 날짜: 2026-11-30
+
 
 # [AI 사용]
 # AI: Claude opus 5.5
@@ -107,7 +111,8 @@ class LockerMap:
             label = self.labels[locker.number]
             color = STATUS_COLOR.get(locker.status, "lightgray")  # 모르는 상태면 회색
             # [AI 사용] 위 2026-11-29 기록과 같음 — 테두리를 원래대로 되돌림 (강조가 남지 않게)
-            label.config(text=f"{locker.number}\n{locker.status}", bg=color,
+            door = "\n문 열림" if locker.door_open else ""   # [AI 사용] 3차 OTP — 가상 문 열림 표시
+            label.config(text=f"{locker.number}\n{locker.status}{door}", bg=color,
                          relief="ridge", borderwidth=2)
 
         # [AI 사용] 위 2026-11-29 기록과 같음 — 통계 줄
@@ -147,4 +152,4 @@ if __name__ == "__main__":   # 이 파일만 실행할 때만 동작
         lock_map.refresh()
 
     tk.Button(root, text="A-02 승인 테스트", command=approve_test).pack()
-    root.mainloop()
+    root.mainloop()

@@ -127,8 +127,9 @@ def open_admin_window(root, manager, on_change):
 
         for locker in manager.get_all():
             if locker.status == IN_USE:
+                door = " (문 열림)" if locker.door_open else ""   # [AI 사용] Claude 2026-11-30 3차 OTP — 문 상태 표시
                 used_list.insert(
-                    tk.END, f"{locker.number} / {locker.student_id}"
+                    tk.END, f"{locker.number} / {locker.student_id}{door}"
                 )
 
         waiting_list.delete(0, tk.END)
@@ -240,4 +241,4 @@ if __name__ == "__main__":
 
     open_admin_window(root, manager, lambda: print("변경됨"))
 
-    root.mainloop()
+    root.mainloop()
